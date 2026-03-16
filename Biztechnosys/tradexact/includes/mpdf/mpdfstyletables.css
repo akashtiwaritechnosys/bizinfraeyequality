@@ -1,0 +1,206 @@
+body { font-family: DejaVuSansCondensed; font-size: 11pt;  }
+.tg  {border-collapse:collapse;border-spacing:0;border: 1px solid;width: 100%;}
+div.a {
+  text-align: center;
+}
+.bondheader {
+  margin-bottom: 10px;
+  margin-top: 20px;
+}
+
+.bondtitle {
+  margin-bottom: 10px;
+  margin-top: 10px;
+}
+.bordertop
+{
+  border-top: 1px solid;
+}
+
+.leftdate {
+  height: auto;
+  width: auto;
+  float: right;
+}
+.rightdate
+{
+  text-align: right;
+}
+
+.outerDiv {
+  max-width:980px;
+  height: 400px;
+  margin: 0px auto;
+  max-width:980px;
+  padding-top:5px;
+}
+
+.leftDiv {
+
+  height: auto;
+  width: 50%;
+  float: left;
+}
+
+.rightDiv {
+  height: auto;
+  width: 50%;
+  float: right;
+}
+
+.downborder {
+ border-bottom: 1px solid;
+ border-collapse:collapse;border-spacing:0;width: 100%;
+}
+
+table.empDetail tr td th { font-size: 13px; }
+
+.salary-slip {
+  margin: 15px;
+}
+.salary-slip .empDetail {
+  width: 100%;
+  text-align: left;
+  border: 1px solid black;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.empDetail .table-border-bottom {
+  border-bottom: 1px solid;
+}
+.table-border-bottom {
+  border-bottom: 1px solid black;
+}
+.salary-slip .table-border-right {
+  border-right: 1px solid;
+}
+.salary-slip .headerback {
+  padding-top: 10px;
+  text-align: left;
+  height: 40px;
+  border: 1px solid black;
+  background-color: #c7c4bd;
+}
+.salary-slip .myAlign {
+  text-align: left;
+  border-right: 1px solid black;
+}
+.salary-slip .border-center th{
+  font-size: 14px;
+}
+.salary-slip .border-center td {
+  border: 1px solid black;
+}
+.salary-slip th,
+.salary-slip td {
+  padding: 5px 10px;
+  font-size: 14px;
+}
+.salary-slip .text_right{
+  text-align: right;
+}
+.salary-slip .text_center{
+  text-align: center;
+}
+.salary-slip .text_left{
+  text-align: left;
+}
+}
+
+* Container holding the image and the text */
+.container {
+  position: relative;
+  text-align: center;
+  color: white;
+}
+
+/* Bottom left text */
+.bottom-left {
+  position: absolute;
+  bottom: 8px;
+  left: 16px;
+}
+
+/* Top left text */
+.top-left {
+  position: absolute;
+  top: 8px;
+  left: 16px;
+}
+
+/* Top right text */
+.top-right {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+}
+
+/* Bottom right text */
+.bottom-right {
+  position: absolute;
+  bottom: 8px;
+  right: 16px;
+}
+
+/* Centered text */
+.centered {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+
+/* Centered text */
+.dealercentered {
+  position: absolute;
+  font-size: 10px;
+  top: 41%;
+  left: 18%;
+  transform: translate(-50%, -50%);
+}
+/* Centered text */
+.gstcentered {
+  position: absolute;
+  font-size: 10px;
+  top: 45%;
+  left: 13%;
+  transform: translate(-50%, -50%);
+}
+.empDetail{ 
+  width:100%;
+  font-size: 13px;
+  border: 1px solid black;
+  border-collapse: collapse;
+}
+
+
+tr {
+  border-bottom: 1pt solid black;
+  text-align:center;
+}
+.table-border-right {
+  border-right: 1px solid;
+  text-align: center;
+}
+.table-border-bottom {
+  border-bottom: 1px solid;
+}
+h2{
+  text-align: center;
+}
+
+#image {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+#text {
+  z-index: 100;
+  position: absolute;
+  font-size: 13px;
+  font-weight: bold;
+  left: 150px;
+  top: 350px;
+}

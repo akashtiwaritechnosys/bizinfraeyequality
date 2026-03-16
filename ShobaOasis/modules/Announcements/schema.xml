@@ -1,0 +1,43 @@
+<?xml version='1.0'?>
+<schema>
+	<tables>
+		<table>
+			<name>vtiger_announcements</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_announcements` (
+  `announcementsid` int NOT NULL,
+  `annos_file` varchar(255) DEFAULT NULL,
+  `annos_active` int DEFAULT NULL,
+  `announcements_no` varchar(100) DEFAULT NULL,
+  `tags` varchar(1) DEFAULT NULL,
+  `anno_flashtext` text,
+  `annos_youtubeurl` varchar(255) NOT NULL,
+  PRIMARY KEY (`announcementsid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3]]></sql>
+		</table>
+		<table>
+			<name>vtiger_announcementscf</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_announcementscf` (
+  `announcementsid` int NOT NULL,
+  PRIMARY KEY (`announcementsid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3]]></sql>
+		</table>
+		<table>
+			<name>vtiger_announcement</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_announcement` (
+  `creatorid` int NOT NULL,
+  `announcement` text,
+  `title` varchar(255) DEFAULT NULL,
+  `time` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`creatorid`),
+  KEY `announcement_creatorid_idx` (`creatorid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3]]></sql>
+		</table>
+		<table>
+			<name>vtiger_announcementcf</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_announcementcf` (
+  `announcementid` int NOT NULL,
+  PRIMARY KEY (`announcementid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3]]></sql>
+		</table>
+	</tables>
+</schema>

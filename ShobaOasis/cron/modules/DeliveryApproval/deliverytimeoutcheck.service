@@ -1,0 +1,224 @@
+<?php
+
+require_once('include/utils/utils.php');
+require_once('include/logging.php');
+require_once 'include/utils/CommonUtils.php';
+require_once 'include/utils/VTCacheUtils.php';
+include_once('include/utils/GeneralConfigUtils.php');
+
+global $adb, $log, $root_directory;
+date_default_timezone_set('Asia/Kolkata');
+
+$adb = PearDatabase::getInstance();
+$currentDateTime = new DateTime();
+
+// Updated query with JOINs to get block name and society name
+$query = "
+    SELECT vd.deliveryapprovalid, vd.deliver_name, vd.deliver_mobile, vd.deliver_company,
+           vd.deliver_vehicleno, vd.delivery_rel_block, vd.delivery_rel_society,
+           vd.resident_role, vd.approval_status, vd.person_in, vd.timeout_notified,
+           vi.inout_allow_in_time, vi.inout_date, vi.inoutid,
+           sb.blockname, sp.platname
+    FROM vtiger_deliveryapproval vd
+    INNER JOIN vtiger_inout vi ON vd.deliveryapprovalid = vi.deliveryapprovalid
+    INNER JOIN vtiger_crmentity vce ON vd.deliveryapprovalid = vce.crmid
+    LEFT JOIN vtiger_socblocks sb ON vd.delivery_rel_block = sb.socblocksid
+    LEFT JOIN vtiger_plat sp ON vd.delivery_rel_society = sp.platid
+    WHERE vce.deleted = 0
+      AND vi.inout_allow_in_time IS NOT NULL
+      AND vi.inout_allow_out_time IS NULL
+      AND vd.approval_status = 'Accepted'
+      AND vd.person_in = '1'
+      AND vd.timeout_notified = 0
+";
+
+$result = $adb->pquery($query, array());
+$numRows = $adb->num_rows($result);
+
+if ($numRows > 0) {
+    require_once $root_directory . 'vendor/autoload.php';
+    $keyFilePath = $root_directory . 'vendor/dkjkjdkjdkjdkjkdjkdjdkkdjkdjncbnxvbr63536sshg/biz-infra-eye-firebase-adminsdk-fbsvc-813ac3a49a.json';
+        
+    $accessToken = getFBAccessToken($keyFilePath);
+    if (!$accessToken) {
+        error_log("Failed to get Firebase access token");
+        exit;
+    }
+
+    for ($i = 0; $i < $numRows; $i++) {
+        $deliveryData = $adb->fetch_array($result);
+        $deliveryId = $deliveryData['deliveryapprovalid'];
+
+        $inTimeStr = $deliveryData['inout_date'] . ' ' . $deliveryData['inout_allow_in_time'];
+        $inDateTime = new DateTime($inTimeStr);
+        $minutesInside = (int)$inDateTime->diff($currentDateTime)->format('%i') + ($inDateTime->diff($currentDateTime)->h * 60);
+
+        if ($minutesInside >= 15) {
+            $supervisorIds = getGuards();
+            if (empty($supervisorIds)) {
+                error_log("No security supervisors found");
+                continue;
+            }
+
+            // Use block name and society name instead of IDs
+            $blockName = $deliveryData['blockname'] ?? 'Block ' . $deliveryData['delivery_rel_block'];
+            $societyName = $deliveryData['platname'] ?? 'Society ' . $deliveryData['delivery_rel_society'];
+
+            $title = "Security Alert: Delivery Person Timeout";
+            $body = "Delivery person " . $deliveryData['deliver_name'] . " from " . $deliveryData['deliver_company'] .
+                    " has been inside " . $blockName . " (" . $societyName . ")" .
+                    " for " . $minutesInside . " minutes. Check-in time: " . $deliveryData['inout_allow_in_time'];
+
+            $successCount = 0;
+            $totalDevices = 0;
+
+            foreach ($supervisorIds as $supervisorId) {
+                $deviceIds = getDeviceIds($supervisorId);
+                $totalDevices += count($deviceIds);
+
+                foreach ($deviceIds as $deviceId) {
+                    if (sendTimeoutNotification($deviceId, $title, $body, $deliveryData, $accessToken, $minutesInside)) {
+                        $successCount++;
+                    }
+                }
+            }
+
+            $adb->pquery("UPDATE vtiger_deliveryapproval SET timeout_notified = 1 WHERE deliveryapprovalid = ?", array($deliveryId));
+            echo "Timeout notification sent for Delivery ID $deliveryId in $blockName ($societyName).<br>";
+        }
+    }
+} else {
+    echo "No deliveries requiring timeout notifications at this time.<br>";
+}
+
+function getFBAccessToken($keyFilePath) {
+    $key = json_decode(file_get_contents($keyFilePath), true);
+
+    $header = ['alg' => 'RS256', 'typ' => 'JWT'];
+    $time = time();
+    $claim = [
+        'iss' => $key['client_email'],
+        'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
+        'aud' => $key['token_uri'],
+        'exp' => $time + 3600,
+        'iat' => $time
+    ];
+
+    $base64_header = rtrim(strtr(base64_encode(json_encode($header)), '+/', '-_'), '=');
+    $base64_claim = rtrim(strtr(base64_encode(json_encode($claim)), '+/', '-_'), '=');
+
+    $key_data = openssl_pkey_get_private($key['private_key']);
+    openssl_sign($base64_header . '.' . $base64_claim, $signature, $key_data, 'SHA256');
+    $base64_signature = rtrim(strtr(base64_encode($signature), '+/', '-_'), '=');
+
+    $jwt = $base64_header . '.' . $base64_claim . '.' . $base64_signature;
+
+    $ch = curl_init();
+    curl_setopt($ch, CURLOPT_URL, $key['token_uri']);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/x-www-form-urlencoded']);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query([
+        'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        'assertion' => $jwt
+    ]));
+
+    $response = curl_exec($ch);
+    curl_close($ch);
+
+    $data = json_decode($response, true);
+    return $data['access_token'] ?? null;
+}
+
+function getDeviceIds($userId) {
+     global $adb;
+    $sql = 'SELECT deviceid FROM vtiger_mobilenotifiaction WHERE userid=? AND is_active=1 AND deviceid IS NOT NULL AND deviceid != ""';
+    $result = $adb->pquery($sql, array($userId));
+
+    $deviceIds = [];
+    while ($row = $adb->fetch_array($result)) {
+        $deviceIds[] = $row['deviceid'];
+    }
+    
+    return $deviceIds;
+}
+
+function getGuards() {
+    global $adb;
+    $userIds = [];
+    $query = "
+        SELECT vtiger_users.id
+        FROM vtiger_users
+        JOIN vtiger_user2role ON vtiger_users.id = vtiger_user2role.userid
+        JOIN vtiger_role ON vtiger_user2role.roleid = vtiger_role.roleid
+        WHERE vtiger_role.rolename = 'Security Supervisor'
+    ";
+    $result = $adb->pquery($query, array());
+
+    while ($row = $adb->fetch_array($result)) {
+        $userIds[] = $row['id'];
+    }
+
+    return $userIds;
+}
+
+function sendTimeoutNotification($fcmToken, $title, $body, $deliveryData, $accessToken, $minutesInside) {
+    if (empty($fcmToken)) return false;
+
+    $firebase_api_url = 'https://fcm.googleapis.com/v1/projects/biz-infra-eye/messages:send';
+    
+    // Use block name and society name in notification data
+    $blockName = $deliveryData['blockname'] ?? 'Block ' . $deliveryData['delivery_rel_block'];
+    $societyName = $deliveryData['platname'] ?? 'Society ' . $deliveryData['delivery_rel_society'];
+    
+    $notificationData = [
+        "message" => [
+            "token" => $fcmToken,
+            "data" => [
+                "custom_title" => $title,
+                "custom_body" => $body,
+                "sound" => "notification_ring",
+                "vibration" => "true",
+                "priority" => "high",
+                "playSound" => "true",
+                "is_critical" => "1",
+                "autoDismissible" => "true",
+                "category" => "alert",
+                "noti_type" => "delivery_timeout",
+                "record_id" => "101x" . $deliveryData['deliveryapprovalid'],
+                "deliver_name" => $deliveryData['deliver_name'],
+                "deliver_mobile" => $deliveryData['deliver_mobile'],
+                "deliver_vehicleno" => $deliveryData['deliver_vehicleno'],
+                "deliver_company" => $deliveryData['deliver_company'],
+                "block" => $blockName,
+                "block_id" => "96x" . $deliveryData['delivery_rel_block'],
+                "society" => $societyName,
+                "society_id" => "97x" . $deliveryData['delivery_rel_society'],
+                "resident_role" => $deliveryData['resident_role'],
+                "minutes_inside" => (string)$minutesInside,
+                "in_time" => $deliveryData['inout_allow_in_time'],
+                "action" => "CHECK_DELIVERY"
+            ]
+        ]
+    ];
+
+    $jsonData = json_encode($notificationData);
+
+    $ch = curl_init();
+    curl_setopt($ch, CURLOPT_URL, $firebase_api_url);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+        'Authorization: Bearer ' . $accessToken,
+        'Content-Type: application/json',
+    ]);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, $jsonData);
+
+    $result = curl_exec($ch);
+    curl_close($ch);
+
+    return $result !== false;
+}
+
+?>

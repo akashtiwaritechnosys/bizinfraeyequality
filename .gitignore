@@ -1,0 +1,83 @@
+# ============================================
+# Vtiger CRM Git Ignore File
+# ============================================
+
+# --- Vtiger sensitive / auto-generated files ---
+config.inc.php
+tabdata.php
+parent_tabdata.php
+vtigerversion.php
+
+# --- Cache directories ---
+cache/
+logs/
+test/
+storage/
+user_privileges/
+template_c/
+templates_c/
+modules/Emails/mailboxes/
+modules/Webmails/tmp/
+modules/Webmails/cache/
+modules/Emails/Temp/
+
+# --- Uploads ---
+upload/
+test/upload/
+product_images/
+
+# --- Logs & backups ---
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+*.old
+
+# --- Local environment files ---
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# --- Composer vendor directory ---
+vendor/
+
+# --- Node modules ---
+node_modules/
+
+# --- Project Specific ---
+logo/
+test/logo/
+test/migration/
+test/product/
+test/contact/
+test/template_imgfiles/
+test/wordtemplatedownload/
+test/vtlib/
+test/user/
+test/templates_c/
+
+# --- Misc ---
+modules/Mobile/v1/.htaccess
+modules/Mobile/api/v1/.htaccess
+
+# Ignore common system files
+*.cache
+*.out
+
+# ============================================
+# Git whitespace ignore (simple space changes)
+# ============================================
+
+# Ignore whitespace-only changes in diff
+# (Handled by .gitattributes)
+# Ignore GGUF model files
+*.gguf
+modules/VoiceNotes/bin/models/
+
+Infraeye_template_db.sql
+backupvin.zip
+*.sql
+*.zip
+backup/ 

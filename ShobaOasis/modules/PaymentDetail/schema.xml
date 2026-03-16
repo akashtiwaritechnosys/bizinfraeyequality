@@ -1,0 +1,32 @@
+<?xml version='1.0'?>
+<schema>
+	<tables>
+		<table>
+			<name>vtiger_paymentdetail</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_paymentdetail` (
+  `paymentdetailid` int NOT NULL,
+  `paymentdetail_no` varchar(255) DEFAULT NULL,
+  `payfor_month` varchar(255) DEFAULT NULL,
+  `payee_name` varchar(255) DEFAULT NULL,
+  `payee_block` varchar(30) DEFAULT NULL,
+  `payee_societyno` varchar(255) DEFAULT NULL,
+  `payment_amount` decimal(10,2) DEFAULT NULL,
+  `pay_uploadpic` varchar(100) DEFAULT NULL,
+  `payment_status` varchar(255) DEFAULT NULL,
+  `paymentopt` varchar(255) DEFAULT NULL,
+  `related_block` int DEFAULT NULL,
+  `related_plat` int DEFAULT NULL,
+  `related_soceity` int DEFAULT NULL,
+  `transactionid` varchar(100) DEFAULT NULL,
+  PRIMARY KEY (`paymentdetailid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3]]></sql>
+		</table>
+		<table>
+			<name>vtiger_paymentdetailcf</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_paymentdetailcf` (
+  `paymentdetailid` int NOT NULL,
+  PRIMARY KEY (`paymentdetailid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3]]></sql>
+		</table>
+	</tables>
+</schema>

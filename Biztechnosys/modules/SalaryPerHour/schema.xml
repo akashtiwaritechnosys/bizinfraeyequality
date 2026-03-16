@@ -1,0 +1,38 @@
+<?xml version='1.0'?>
+<schema>
+	<tables>
+		<table>
+			<name>vtiger_salaryperhour</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_salaryperhour` (
+  `salaryperhourid` int(19) NOT NULL,
+  `salarypay_no` varchar(255) DEFAULT NULL,
+  `employee_name` varchar(255) DEFAULT NULL,
+  `shiftstart_time` varchar(100) DEFAULT NULL,
+  `shiftend_time` varchar(100) DEFAULT NULL,
+  `week_off` varchar(50) DEFAULT NULL,
+  `payment_type` varchar(255) DEFAULT NULL,
+  `start_date` varchar(64) DEFAULT NULL,
+  `end_date` date DEFAULT NULL,
+  `no_of_days_work` varchar(32) DEFAULT NULL,
+  `total_hours_work` varchar(32) DEFAULT NULL,
+  `overtime_hours` varchar(32) DEFAULT NULL,
+  `overtime_amount` decimal(25,8) DEFAULT NULL,
+  `salary_per_hour` decimal(25,8) DEFAULT NULL,
+  `salary_monthly` decimal(25,8) DEFAULT NULL,
+  `serviceengineerid` int(10) DEFAULT NULL,
+  `salary_amount` decimal(25,8) DEFAULT NULL,
+  `payment_status` varchar(50) DEFAULT 'Unpaid',
+  `payment_date` datetime DEFAULT NULL,
+  `payment_ref_no` varchar(100) DEFAULT NULL,
+  PRIMARY KEY (`salaryperhourid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci]]></sql>
+		</table>
+		<table>
+			<name>vtiger_salaryperhourcf</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_salaryperhourcf` (
+  `salaryperhourid` int(19) NOT NULL,
+  PRIMARY KEY (`salaryperhourid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci]]></sql>
+		</table>
+	</tables>
+</schema>

@@ -1,0 +1,21 @@
+<?xml version='1.0'?>
+<schema>
+	<tables>
+		<table>
+			<name>vtiger_brands</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_brands` (
+    `brandsid` int(11) NOT NULL DEFAULT '0',
+      `brandname` VARCHAR(128) DEFAULT NULL,
+    `brandimage` VARCHAR(256) DEFAULT NULL,
+      PRIMARY KEY (`brandsid`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8]]></sql>
+		</table>
+		<table>
+			<name>vtiger_brandscf</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_brandscf` (
+  `brandsid` int(11) NOT NULL,
+  PRIMARY KEY (`brandsid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8]]></sql>
+		</table>
+	</tables>
+</schema>

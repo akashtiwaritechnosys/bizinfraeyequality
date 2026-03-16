@@ -1,0 +1,21 @@
+<?xml version='1.0'?>
+<schema>
+	<tables>
+		<table>
+			<name>vtiger_vtcustproductcategory</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_vtcustproductcategory` (
+    `vtcustproductcategoryid` int(11) NOT NULL DEFAULT '0',
+      `produccategoryname` VARCHAR(128) DEFAULT NULL,
+    `productimage` VARCHAR(256) DEFAULT NULL,
+      PRIMARY KEY (`vtcustproductcategoryid`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8]]></sql>
+		</table>
+		<table>
+			<name>vtiger_vtcustproductcategorycf</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_vtcustproductcategorycf` (
+  `vtcustproductcategoryid` int(11) NOT NULL,
+  PRIMARY KEY (`vtcustproductcategoryid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8]]></sql>
+		</table>
+	</tables>
+</schema>

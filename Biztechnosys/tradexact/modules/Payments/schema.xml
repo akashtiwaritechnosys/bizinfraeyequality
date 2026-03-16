@@ -1,0 +1,28 @@
+<?xml version='1.0'?>
+<schema>
+	<tables>
+		<table>
+			<name>vtiger_payments</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_payments` (
+    `paymentsid` int(11) NOT NULL DEFAULT '0',
+      `payment_no` VARCHAR(32) DEFAULT NULL,
+    `payment_date` DATE DEFAULT NULL,
+    `contactname` INT(19) DEFAULT NULL,
+    `payment_total` DECIMAL(25,2) DEFAULT NULL,
+    `payment_paid` DECIMAL(25,2) DEFAULT NULL,
+    `payment_balance` DECIMAL(25,2) DEFAULT NULL,
+    `reference_number` INT(19) DEFAULT NULL,
+    `payment_status` VARCHAR(128) DEFAULT NULL,
+    `comment` TEXT DEFAULT NULL,
+      PRIMARY KEY (`paymentsid`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8]]></sql>
+		</table>
+		<table>
+			<name>vtiger_paymentscf</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_paymentscf` (
+  `paymentsid` int(11) NOT NULL,
+  PRIMARY KEY (`paymentsid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8]]></sql>
+		</table>
+	</tables>
+</schema>

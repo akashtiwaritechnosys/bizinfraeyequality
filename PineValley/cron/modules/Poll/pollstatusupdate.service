@@ -1,0 +1,143 @@
+<?php
+
+require_once('include/utils/utils.php');
+require_once('include/logging.php');
+require_once 'include/utils/CommonUtils.php';
+require_once 'include/utils/VTCacheUtils.php';
+
+include_once('include/utils/GeneralConfigUtils.php');
+
+global $adb, $log;
+global $upload_badext;
+$adb = PearDatabase::getInstance();
+
+
+$log->debug("Poll Status Update TEsssssssssssssssssssssssssssss \n");
+
+$pollidQuery = "SELECT * FROM `vtiger_poll`";
+
+$result = $adb->pquery($pollidQuery, array());
+$no_of_poll = $adb->num_rows($result);
+
+
+for($i = 0; $i < $no_of_poll; $i++)
+{
+    $id = $adb->query_result($result, $i, 'pollid');
+    $pollType = $adb->query_result($result, $i, 'poll_type');
+    $pollStartDate = $adb->query_result($result, $i, 'pollstart_date');
+    $pollEndDate = $adb->query_result($result, $i, 'pollend_date');
+    $pollStartTiming = $adb->query_result($result, $i, 'poll_image_starttime');
+    $pollEndTiming = $adb->query_result($result, $i, 'poll_image_endtime');
+    
+    UpdatePollStatus($id, $pollType, $pollStartDate, $pollEndDate, $pollStartTiming, $pollEndTiming);
+}
+
+function UpdatePollStatus($id, $pollType, $pollStartDate, $pollEndDate, $pollStartTiming, $pollEndTiming)
+{
+    // Format start date and time
+    $pollStartDate = date_create($pollStartDate);
+    $pollStartDate = date_format($pollStartDate, "Y-m-d");
+
+    // Format end date and time
+    $pollEndDate = date_create($pollEndDate);
+    $pollEndDate = date_format($pollEndDate, "Y-m-d");
+
+    date_default_timezone_set('Asia/Kolkata');
+    $currentDateTime = date('Y-m-d H:i:s');
+
+    $pollStatus = 'Upcoming'; // Default status
+
+    // Check poll type and calculate status accordingly
+    if (strtolower($pollType) == 'normal') {
+        $pollStatus = calculateNormalPollStatus($pollStartDate, $pollEndDate, $currentDateTime);
+    } elseif (strtolower($pollType) == 'election') {
+        $pollStatus = calculateElectionPollStatus($pollStartDate, $pollEndDate, $pollStartTiming, $pollEndTiming, $currentDateTime);
+    }
+
+    InsertDatabaseIN($pollStatus, $id);
+}
+
+function calculateNormalPollStatus($pollStartDate, $pollEndDate, $currentDateTime)
+{
+    // For normal polls, only consider dates
+    $pollStartDateTime = $pollStartDate . ' 00:00:00';
+
+    // If start and end dates are the same, end at 11:59 PM
+    if ($pollStartDate == $pollEndDate) {
+        $pollEndDateTime = $pollEndDate . ' 23:59:59';
+    } else {
+        $pollEndDateTime = $pollEndDate . ' 23:59:59';
+    }
+
+    // Convert to timestamps for comparison
+    $startTimestamp = strtotime($pollStartDateTime);
+    $endTimestamp = strtotime($pollEndDateTime);
+    $currentTimestamp = strtotime($currentDateTime);
+
+    // Determine status based on current time
+    if ($currentTimestamp < $startTimestamp) {
+        echo "Poll is upcoming (Normal)\n";
+        return 'Upcoming';
+    } elseif ($currentTimestamp >= $startTimestamp && $currentTimestamp <= $endTimestamp) {
+        echo "Poll is started (Normal)\n";
+        return 'Started';
+    } else {
+        echo "Poll is ended (Normal)\n";
+        return 'Ended';
+    }
+}
+
+function calculateElectionPollStatus($pollStartDate, $pollEndDate, $pollStartTiming, $pollEndTiming, $currentDateTime)
+{
+    // For election polls, consider both date and time
+
+    // Handle empty timing values - set defaults
+    if (empty($pollStartTiming)) {
+        $pollStartTiming = '00:00:00';
+    }
+    if (empty($pollEndTiming)) {
+        $pollEndTiming = '23:59:59';
+    }
+
+    // Combine poll start date and time
+    $pollStartDateTime = $pollStartDate . ' ' . $pollStartTiming;
+    $pollStartDateTimeFormatted = date("Y-m-d H:i:s", strtotime($pollStartDateTime));
+
+    // Combine poll end date and time
+    $pollEndDateTime = $pollEndDate . ' ' . $pollEndTiming;
+    $pollEndDateTimeFormatted = date("Y-m-d H:i:s", strtotime($pollEndDateTime));
+
+    // Convert to timestamps for comparison
+    $startTimestamp = strtotime($pollStartDateTimeFormatted);
+    $endTimestamp = strtotime($pollEndDateTimeFormatted);
+    $currentTimestamp = strtotime($currentDateTime);
+
+    // Determine status based on current time
+    if ($currentTimestamp < $startTimestamp) {
+        echo "Poll is upcoming (Election)\n";
+        return 'Upcoming';
+    } elseif ($currentTimestamp >= $startTimestamp && $currentTimestamp <= $endTimestamp) {
+        echo "Poll is started (Election)\n";
+        return 'Started';
+    } else {
+        echo "Poll is ended (Election)\n";
+        return 'Ended';
+    }
+}
+
+function InsertDatabaseIN($pollStatus, $id)
+{
+    global $adb;
+    
+    // Update poll status using the status name directly
+    $updateQuery = "UPDATE vtiger_poll SET poll_status = ? WHERE pollid = ?";
+    $result = $adb->pquery($updateQuery, array($pollStatus, $id));
+    
+    if ($result) {
+        echo "Poll ID $id status updated to: $pollStatus\n";
+    } else {
+        echo "Failed to update poll ID $id status\n";
+    }
+}
+
+?>

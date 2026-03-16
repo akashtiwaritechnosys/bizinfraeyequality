@@ -1,0 +1,124 @@
+<?php
+
+require_once('include/utils/utils.php');
+require_once('include/logging.php');
+require_once 'include/utils/CommonUtils.php';
+require_once 'include/utils/VTCacheUtils.php';
+include_once('include/utils/GeneralConfigUtils.php');
+
+global $adb, $log;
+global $upload_badext;
+
+$adb = PearDatabase::getInstance();
+
+// Set timezone like the poll script
+date_default_timezone_set('Asia/Kolkata');
+
+$log->debug("WaterTank Status Update Started at " . date('Y-m-d H:i:s') . "\n");
+echo "WaterTank Status Update Started at " . date('Y-m-d H:i:s') . "\n";
+
+$watertankQuery = "SELECT DISTINCT vw.watertankid, vw.wtchoose_date, vw.wtend_date, vw.wt_approval_status, vw.wt_statusinfo 
+FROM vtiger_watertank vw 
+INNER JOIN vtiger_crmentity vc ON vw.watertankid = vc.crmid 
+WHERE vc.deleted = 0
+LIMIT 10;";
+
+$result = $adb->pquery($watertankQuery, array());
+$no_of_watertanks = $adb->num_rows($result);
+
+echo "Found $no_of_watertanks watertank records to process\n";
+$log->debug("Found $no_of_watertanks watertank records to process\n");
+
+// Simple loop like poll script
+for($i = 0; $i < $no_of_watertanks; $i++)
+{
+    $id = $adb->query_result($result, $i, 'watertankid');
+    $wtChooseDate = $adb->query_result($result, $i, 'wtchoose_date');
+    $wtEndDate = $adb->query_result($result, $i, 'wtend_date');
+    $wtApprovalStatus = $adb->query_result($result, $i, 'wt_approval_status');
+    $currentStatus = $adb->query_result($result, $i, 'wt_statusinfo');
+    
+    echo "Processing Watertank ID: $id\n";
+    
+    UpdateWatertankStatus($id, $wtChooseDate, $wtEndDate, $wtApprovalStatus);
+}
+
+echo "WaterTank Status Update Completed at " . date('Y-m-d H:i:s') . "\n";
+$log->debug("WaterTank Status Update Completed at " . date('Y-m-d H:i:s') . "\n");
+
+function UpdateWatertankStatus($id, $wtChooseDate, $wtEndDate, $wtApprovalStatus)
+{
+    global $log;
+    
+    // Skip if missing required dates
+    if (empty($wtChooseDate) || empty($wtEndDate)) {
+        echo "Skipping Watertank ID $id - Missing required dates\n";
+        return;
+    }
+    
+    // Format dates like poll script
+    $wtChooseDate = date_create($wtChooseDate);
+    $wtChooseDate = date_format($wtChooseDate, "Y-m-d");
+    
+    $wtEndDate = date_create($wtEndDate);
+    $wtEndDate = date_format($wtEndDate, "Y-m-d");
+    
+    // Get current date and time
+    $currentDateTime = date('Y-m-d H:i:s');
+    
+    // Calculate status
+    $wtStatus = calculateWatertankStatus($wtChooseDate, $wtEndDate, $wtApprovalStatus, $currentDateTime);
+    
+    InsertDatabaseIN($wtStatus, $id);
+}
+
+function calculateWatertankStatus($wtChooseDate, $wtEndDate, $wtApprovalStatus, $currentDateTime)
+{
+    $wtStatus = 'Approval pending'; // Default status
+    
+    if ($wtApprovalStatus == 'Accepted') {
+        // Create start and end datetime strings
+        $wtStartDateTime = $wtChooseDate . ' 00:00:00';
+        $wtEndDateTime = $wtEndDate . ' 23:59:59';
+        
+        // Convert to timestamps for comparison
+        $startTimestamp = strtotime($wtStartDateTime);
+        $endTimestamp = strtotime($wtEndDateTime);
+        $currentTimestamp = strtotime($currentDateTime);
+        
+        // Determine status based on current time
+        if ($currentTimestamp < $startTimestamp) {
+            echo "Watertank is upcoming\n";
+            $wtStatus = 'Upcoming';
+        } elseif ($currentTimestamp >= $startTimestamp && $currentTimestamp <= $endTimestamp) {
+            echo "Watertank is ongoing\n";
+            $wtStatus = 'Ongoing';
+        } else {
+            echo "Watertank is expired\n";
+            $wtStatus = 'Expired';
+        }
+    } else {
+        echo "Watertank approval is pending or rejected\n";
+        $wtStatus = 'Pending';
+    }
+    
+    return $wtStatus;
+}
+
+function InsertDatabaseIN($wtStatus, $id)
+{
+    global $adb, $log;
+    
+    // Simple update like poll script
+    $updateQuery = "UPDATE vtiger_watertank SET wt_statusinfo = ? WHERE watertankid = ?";
+    $result = $adb->pquery($updateQuery, array($wtStatus, $id));
+    
+    if ($result) {
+        echo "Watertank ID $id status updated to: $wtStatus\n";
+    } else {
+        echo "Failed to update watertank ID $id status\n";
+        $log->error("Failed to update watertank ID $id status\n");
+    }
+}
+
+?>

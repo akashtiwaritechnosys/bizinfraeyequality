@@ -1,0 +1,104 @@
+<?php<?php
+
+require_once('include/utils/utils.php');
+require_once('include/logging.php');
+require_once 'include/utils/CommonUtils.php';
+require_once 'include/utils/VTCacheUtils.php';
+include_once('include/utils/GeneralConfigUtils.php');
+
+global $adb, $log;
+date_default_timezone_set('Asia/Kolkata');
+
+$adb = PearDatabase::getInstance();
+
+// Get all bookings that are not already expired or completed
+$query = "SELECT * FROM vtiger_booking WHERE booking_status NOT IN ('Booking Expired', 'Booking Completed')";
+$result = $adb->pquery($query, array());
+
+$no_of_booking = $adb->num_rows($result);
+
+for ($i = 0; $i < $no_of_booking; $i++) {
+    $id = $adb->query_result($result, $i, 'bookingid');
+    $booking_date = $adb->query_result($result, $i, 'booking_date');
+    $booking_timeslot = $adb->query_result($result, $i, 'booking_timeslot');
+    $booking_status = $adb->query_result($result, $i, 'booking_status');
+    $booking_approval_status = $adb->query_result($result, $i, 'booking_approval_status');
+    $transaction_status = $adb->query_result($result, $i, 'transaction_status');
+
+    // Skip invalid or empty timeslots
+    if (empty($booking_date) || empty($booking_timeslot)) continue;
+
+    // Extract time range (e.g., "7-8 PM")
+    if (!preg_match('/(\d+)-(\d+)\s*(AM|PM)/i', $booking_timeslot, $matches)) continue;
+
+    $startHour = $matches[1];
+    $endHour = $matches[2];
+    $meridian = strtoupper($matches[3]);
+
+    // Construct datetime strings
+    $startTimeStr = $booking_date . ' ' . $startHour . ':00:00 ' . $meridian;
+    $endTimeStr = $booking_date . ' ' . $endHour . ':00:00 ' . $meridian;
+
+    try {
+        $startTime = new DateTime($startTimeStr);
+        $endTime = new DateTime($endTimeStr);
+        $currentTime = new DateTime();
+
+        // Handle case where end time is earlier than start time (cross midnight)
+        if ($endTime < $startTime) {
+            $endTime->modify('+1 day');
+        }
+
+        // LOGIC 1: COMPLETED LOGIC
+        // When booking confirm time crosses, status should be completed
+        if ($booking_status === 'Booking Confirmed' && $currentTime > $endTime) {
+            $updateQuery = "UPDATE vtiger_booking SET booking_status = ? WHERE bookingid = ?";
+            $adb->pquery($updateQuery, array('Booking Completed', $id));
+            echo "Booking ID $id marked as completed (time crossed).<br>";
+            continue; // Skip other checks for this booking
+        }
+
+        // LOGIC 2: AUTO CANCEL LOGIC FOR AMENITIES
+        $shouldCancel = false;
+        $cancelReason = '';
+
+        // Condition 1: User booked and manager not confirmed and crossed the booking time
+        if (!in_array($booking_approval_status, ['Accepted']) && $currentTime > $endTime) {
+            $shouldCancel = true;
+            $cancelReason = 'Manager approval pending - time expired';
+        }
+
+        // Condition 2: User did not pay and crossed the booked time
+        if ((empty($transaction_status) || $transaction_status === 'NotPaid') && $currentTime > $endTime) {
+            $shouldCancel = true;
+            $cancelReason = 'Payment not completed - time expired';
+        }
+
+        if ($shouldCancel) {
+            $updateQuery = "UPDATE vtiger_booking SET booking_status = ?, cancellation_reason = ? WHERE bookingid = ?";
+            $adb->pquery($updateQuery, array('Booking Cancelled', $cancelReason, $id));
+            echo "Booking ID $id cancelled: $cancelReason<br>";
+            continue; // Skip refund logic for cancelled bookings
+        }
+
+        // LOGIC 3: AUTO CANCEL REFUND INITIATED LOGIC FOR AMENITIES
+        // If manager is not confirmed after payment and time has passed
+        if ($transaction_status === 'Paid' && 
+            !in_array($booking_approval_status, ['Accepted']) && 
+            $currentTime > $endTime) {
+            
+            // Update booking status to cancelled and initiate refund
+            $updateQuery = "UPDATE vtiger_booking SET booking_status = ?, transaction_status = ?, cancellation_reason = ? WHERE bookingid = ?";
+            $adb->pquery($updateQuery, array('Booking Cancelled', 'Refund in Progress', 'Manager approval pending after payment - refund initiated', $id));
+            echo "Booking ID $id cancelled with refund initiated (manager not confirmed after payment).<br>";
+        }
+
+    } catch (Exception $e) {
+        echo "Error processing booking ID $id: " . $e->getMessage() . "<br>";
+        continue;
+    }
+}
+
+echo "Cron job completed successfully.<br>";
+
+?>

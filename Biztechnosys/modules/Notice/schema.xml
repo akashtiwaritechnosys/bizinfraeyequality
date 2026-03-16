@@ -1,0 +1,28 @@
+<?xml version='1.0'?>
+<schema>
+	<tables>
+		<table>
+			<name>vtiger_notice</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_notice` (
+  `noticeid` int(19) NOT NULL,
+  `notice_type` varchar(255) DEFAULT NULL,
+  `notice_sub` varchar(255) DEFAULT NULL,
+  `notice_description` varchar(255) DEFAULT NULL,
+  `notice_share` varchar(255) DEFAULT NULL,
+  `notice_produrl` varchar(255) DEFAULT NULL,
+  `notice_attachment` varchar(255) DEFAULT NULL,
+  `notice_no` varchar(100) DEFAULT NULL,
+  `notice_advertisement` varchar(255) DEFAULT NULL,
+  `notice_imgurl` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`noticeid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci]]></sql>
+		</table>
+		<table>
+			<name>vtiger_noticecf</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_noticecf` (
+  `noticeid` int(19) NOT NULL,
+  PRIMARY KEY (`noticeid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci]]></sql>
+		</table>
+	</tables>
+</schema>

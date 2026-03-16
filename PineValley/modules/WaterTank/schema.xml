@@ -1,0 +1,24 @@
+<?xml version='1.0'?>
+<schema>
+	<tables>
+		<table>
+			<name>vtiger_watertank</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_watertank` (
+  `watertankid` int NOT NULL,
+  `wtsuplier_name` varchar(255) DEFAULT NULL,
+  `wtvehicle_number` varchar(255) DEFAULT NULL,
+  `wtcontact_number` varchar(255) DEFAULT NULL,
+  `wtchoose_date` date DEFAULT NULL,
+  `take_photo` text,
+  PRIMARY KEY (`watertankid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3]]></sql>
+		</table>
+		<table>
+			<name>vtiger_watertankcf</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_watertankcf` (
+  `watertankid` int NOT NULL,
+  PRIMARY KEY (`watertankid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3]]></sql>
+		</table>
+	</tables>
+</schema>

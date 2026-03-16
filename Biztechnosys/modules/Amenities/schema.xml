@@ -1,0 +1,32 @@
+<?xml version='1.0'?>
+<schema>
+	<tables>
+		<table>
+			<name>vtiger_amenities</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_amenities` (
+  `amenitiesid` int(19) NOT NULL,
+  `amenities_title` varchar(255) DEFAULT NULL,
+  `amenities_desc` text DEFAULT NULL,
+  `amenities_guideline` text DEFAULT NULL,
+  `amenities_time` time DEFAULT NULL,
+  `amenities_timeslot` varchar(255) DEFAULT NULL,
+  `amenities_booking` varchar(100) DEFAULT NULL,
+  `amenetites_booking_status` varchar(255) DEFAULT NULL,
+  `amenetites_available_days` varchar(255) DEFAULT NULL,
+  `amenetites_comments` varchar(255) DEFAULT NULL,
+  `amenetites_startingtime` varchar(255) DEFAULT NULL,
+  `amenetites_endingtime` varchar(255) DEFAULT NULL,
+  `amenetites_status` varchar(255) DEFAULT NULL,
+  `amenities_no` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`amenitiesid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci]]></sql>
+		</table>
+		<table>
+			<name>vtiger_amenitiescf</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_amenitiescf` (
+  `amenitiesid` int(19) NOT NULL,
+  PRIMARY KEY (`amenitiesid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci]]></sql>
+		</table>
+	</tables>
+</schema>

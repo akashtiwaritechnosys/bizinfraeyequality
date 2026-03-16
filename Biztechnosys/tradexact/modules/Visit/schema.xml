@@ -1,0 +1,20 @@
+<?xml version='1.0'?>
+<schema>
+	<tables>
+		<table>
+			<name>vtiger_visit</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_visit` (
+    `visitid` int(11) NOT NULL DEFAULT '0',
+      `visit_name` VARCHAR(128) DEFAULT NULL,
+      PRIMARY KEY (`visitid`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8]]></sql>
+		</table>
+		<table>
+			<name>vtiger_visitcf</name>
+			<sql><![CDATA[CREATE TABLE `vtiger_visitcf` (
+  `visitid` int(11) NOT NULL,
+  PRIMARY KEY (`visitid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8]]></sql>
+		</table>
+	</tables>
+</schema>
